@@ -1,0 +1,11 @@
+# type,id,name,price,quantity,reorderLevel,extra
+COFFEE,CB001,Arabica Beans 1kg,18.50,12,5,Medium
+COFFEE,CB002,Robusta Beans 1kg,14.00,3,5,Dark
+COFFEE,CB003,Decaf Beans 1kg,19.50,4,3,Medium
+DAIRY,DA001,Fresh Milk 1L,1.40,6,5,2026-12-07
+DAIRY,DA002,Condensed Milk 380g,1.20,10,4,2027-06-30
+DAIRY,DA003,Oat Milk 1L,2.80,8,4,2026-12-20
+PACKAGING,PK001,Paper Cup 12oz,0.05,300,100,12oz
+PACKAGING,PK002,Cup Lid,0.03,40,50,Standard
+PACKAGING,PK003,Paper Cup 16oz,0.06,250,100,16oz
+PACKAGING,PK004,Paper Straw,0.01,500,200,Regular

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Control Panel - Brew &amp; Beans Inventory</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <h2 id="hello" style="margin:20px 0 2px">Welcome</h2>
+  <p class="muted" id="roleInfo"></p>
+  <p class="alert" id="noData" hidden>No inventory data yet. Open the Inventory page once to load the sample products.</p>
+  <section class="stats">
+    <div class="card"><span>Products</span><b id="cP">0</b></div>
+    <div class="card"><span>Inventory value</span><b id="cV">$0.00</b></div>
+    <div class="card"><span>Low stock items</span><b id="cL">0</b></div>
+    <div class="card"><span>Users</span><b id="cU">0</b></div>
+  </section>
+  <section class="panel">
+    <div class="sec"><h2>Low stock</h2><ul id="lowList"></ul></div>
+    <div class="sec"><h2>Recent activity</h2><ul id="recent"></ul></div>
+    <div class="sec"><h2>Quick actions</h2>
+      <div class="btns">
+        <a class="btn primary" href="index.html">Open Inventory</a>
+        <a class="btn" href="users.html" id="adminLinks">Manage Users</a>
+        <a class="btn" href="users.html" id="meLink">My Account</a>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="auth.js"></script>
+<script>
+(function () {
+  var me = Auth.guard(); if (!me) return;
+  Auth.chrome('panel.html');
+  var $ = function (s) { return document.querySelector(s); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function rd(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  var items = rd('ims_items'), tx = rd('ims_tx') || [], admin = me.role === 'ADMIN';
+  if (!items) { $('#noData').hidden = false; items = []; }
+  var total = items.reduce(function (s, p) { return s + p.qty * p.price; }, 0);
+  var low = items.filter(function (p) { return p.qty <= p.reorder; });
+  $('#hello').textContent = 'Welcome, ' + me.name;
+  $('#roleInfo').textContent = admin ? 'Admin: full access to products, stock and users.' : 'Staff: can view, search, Stock In and Stock Out.';
+  $('#cP').textContent = items.length;
+  $('#cV').textContent = '$' + total.toFixed(2);
+  $('#cL').textContent = low.length;
+  $('#cU').textContent = Auth.users().length;
+  $('#lowList').innerHTML = low.length ? low.map(function (p) { return '<li>' + esc(p.name) + ' (' + p.qty + ' left, reorder at ' + p.reorder + ')</li>'; }).join('') : '<li>All items are above their reorder level.</li>';
+  $('#recent').innerHTML = tx.length ? tx.slice(0, 5).map(function (t) { return '<li>' + esc(t.type) + ' x' + t.qty + ' &middot; ' + esc(t.id) + ' &middot; ' + esc(new Date(t.date).toLocaleDateString()) + '</li>'; }).join('') : '<li>No stock movements yet.</li>';
+  $('#adminLinks').hidden = !admin;
+  $('#meLink').hidden = admin;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Users &amp; Settings - Brew &amp; Beans Inventory</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+  <h2 style="margin:20px 0 0">User configuration</h2>
+  <section class="sec">
+    <h2>My account</h2>
+    <form class="form" id="fMe" novalidate>
+      <label>Display name <input id="myName"></label>
+      <label>New password (leave empty to keep) <input id="myPass" type="password" autocomplete="new-password"></label>
+      <label>Repeat new password <input id="myPass2" type="password" autocomplete="new-password"></label>
+      <div><button class="btn primary">Save</button></div>
+    </form>
+    <p class="err" id="meMsg"></p>
+  </section>
+
+  <div id="adminOnly" hidden>
+    <section class="sec">
+      <h2>Add a user</h2>
+      <form class="form" id="fAdd" novalidate>
+        <label>Username <input id="nUser" placeholder="e.g. dara"></label>
+        <label>Display name <input id="nName" placeholder="e.g. Dara"></label>
+        <label>Password <input id="nPass" type="password" autocomplete="new-password"></label>
+        <label>Role <select id="nRole"><option value="STAFF">Staff</option><option value="ADMIN">Admin</option></select></label>
+        <div><button class="btn primary">Add user</button></div>
+      </form>
+    </section>
+    <section class="sec">
+      <h2>All users</h2>
+      <div class="scroll"><table>
+        <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Actions</th></tr></thead>
+        <tbody id="urows"></tbody>
+      </table></div>
+      <p class="err" id="aMsg"></p>
+    </section>
+  </div>
+</main>
+
+<script src="auth.js"></script>
+<script src="app.js"></script>
+<script>
+(function () {
+  var me = Auth.guard(); if (!me) return;
+  Auth.chrome('users.html');
+  var $ = function (s) { return document.querySelector(s); };
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function msg(id, t, ok) { var e = $(id); e.textContent = t; e.style.color = ok ? 'var(--ok)' : 'var(--bad)'; }
+  function find(u, n) { return u.filter(function (x) { return x.username === n; })[0]; }
+  function admins(u) { return u.filter(function (x) { return x.role === 'ADMIN'; }).length; }
+
+  $('#myName').value = me.name;
+  $('#fMe').onsubmit = function (e) {
+    e.preventDefault();
+    var u = Auth.users(), m = find(u, me.username);
+    var name = $('#myName').value.trim(), p1 = $('#myPass').value, p2 = $('#myPass2').value;
+    if (!name) return msg('#meMsg', 'Display name is required.');
+    if (p1 || p2) {
+      if (p1.length < 6) return msg('#meMsg', 'Password must be at least 6 characters.');
+      if (p1 !== p2) return msg('#meMsg', 'The two passwords do not match.');
+      m.password = p1;
+    }
+    m.name = name; Auth.saveUsers(u);
+    $('#myPass').value = ''; $('#myPass2').value = '';
+    msg('#meMsg', 'Saved.', true);
+  };
+
+  if (me.role !== 'ADMIN') return;
+  $('#adminOnly').hidden = false;
+  
+  function list() {
+    $('#urows').innerHTML = Auth.users().map(function (x) {
+      var n = esc(x.username);
+      var actionButtons = '';
+      
+      if (x.username !== me.username) {
+        actionButtons = '<button class="btn sm" data-a="pw" data-u="' + n + '">Reset password</button>' +
+                        '<button class="btn sm danger" data-a="del" data-u="' + n + '">Delete</button>';
+      }
+
+      return '<tr><td>' + n + '</td><td>' + esc(x.name) + '</td><td><select data-a="role" data-u="' + n + '">' +
+        '<option value="ADMIN"' + (x.role === 'ADMIN' ? ' selected' : '') + '>Admin</option>' +
+        '<option value="STAFF"' + (x.role === 'STAFF' ? ' selected' : '') + '>Staff</option></select></td>' +
+        '<td class="act">' + actionButtons + '</td></tr>';
+    }).join('');
+  }
+  list();
+
+  $('#urows').onclick = function (e) {
+    var a = e.target.getAttribute('data-a'), n = e.target.getAttribute('data-u');
+    if (a !== 'pw' && a !== 'del') return;
+    var u = Auth.users(), x = find(u, n);
+    if (a === 'pw') {
+      var p = prompt('New password for ' + n + ' (at least 6 characters):');
+      if (p === null) return;
+      if (p.length < 6) return msg('#aMsg', 'Password must be at least 6 characters.');
+      x.password = p; Auth.saveUsers(u); msg('#aMsg', 'Password changed for ' + n + '.', true);
+    } else {
+      if (n === me.username) return msg('#aMsg', 'You cannot delete your own account.');
+      if (x.role === 'ADMIN' && admins(u) < 2) return msg('#aMsg', 'There must be at least one Admin.');
+      if (!confirm('Delete user ' + n + '?')) return;
+      Auth.saveUsers(u.filter(function (y) { return y.username !== n; }));
+      list(); msg('#aMsg', 'User deleted.', true);
+    }
+  };
+
+  $('#urows').onchange = function (e) {
+    if (e.target.getAttribute('data-a') !== 'role') return;
+    var n = e.target.getAttribute('data-u'), r = e.target.value, u = Auth.users(), x = find(u, n);
+    if (x.role === 'ADMIN' && r !== 'ADMIN' && admins(u) < 2) { msg('#aMsg', 'There must be at least one Admin.'); list(); return; }
+    x.role = r; Auth.saveUsers(u); msg('#aMsg', 'Role updated.', true);
+    if (n === me.username) location.reload();
+  };
+
+  $('#fAdd').onsubmit = function (e) {
+    e.preventDefault();
+    var n = $('#nUser').value.trim().toLowerCase(), name = $('#nName').value.trim(), p = $('#nPass').value, u = Auth.users();
+    if (!/^[a-z0-9_]{3,20}$/.test(n)) return msg('#aMsg', 'Username: 3 to 20 letters, digits or underscore.');
+    if (find(u, n)) return msg('#aMsg', 'That username already exists.');
+    if (!name) return msg('#aMsg', 'Display name is required.');
+    if (p.length < 6) return msg('#aMsg', 'Password must be at least 6 characters.');
+    u.push({ username: n, password: p, role: $('#nRole').value, name: name });
+    Auth.saveUsers(u); this.reset(); list(); msg('#aMsg', 'User added.', true);
+  };
+})();
+</script>
+</body>
+</html>
