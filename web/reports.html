@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock Report - Brew &amp; Beans</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar"><h2>Stock Report</h2></header>
+
+  <div class="content-wrapper">
+    <div class="tools">
+      <label class="muted">From <input type="date" id="from"></label>
+      <label class="muted">To <input type="date" id="to"></label>
+      <select id="typeFilter">
+        <option value="">All categories</option>
+        <option value="COFFEE">Coffee Bean</option>
+        <option value="DAIRY">Dairy</option>
+        <option value="PACKAGING">Packaging</option>
+      </select>
+      <div class="btns">
+        <button class="btn" id="btnClear">Clear dates</button>
+        <button class="btn" id="btnExport">Export CSV</button>
+        <button class="btn primary" id="btnPrint">Print</button>
+      </div>
+    </div>
+
+    <section class="stats">
+      <div class="stat-card"><span>Total Products</span><b id="rCount">0</b></div>
+      <div class="stat-card"><span>Inventory Value</span><b id="rValue">$0.00</b></div>
+      <div class="stat-card"><span>Stock In (units)</span><b id="rIn" style="color:var(--ok-text)">0</b></div>
+      <div class="stat-card"><span>Stock Out (units)</span><b id="rOut" style="color:var(--low-text)">0</b></div>
+    </section>
+
+    <h3 class="sec-title">1. Stock by product</h3>
+    <div class="table-container">
+      <table>
+        <thead><tr><th>ID</th><th>Product</th><th>Category</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Value</th><th class="num">In</th><th class="num">Out</th><th>Status</th></tr></thead>
+        <tbody id="prodRows"></tbody>
+        <tfoot><tr id="prodTotal"></tr></tfoot>
+      </table>
+    </div>
+
+    <h3 class="sec-title">2. Summary by category</h3>
+    <div class="table-container">
+      <table>
+        <thead><tr><th>Category</th><th class="num">Products</th><th class="num">Units in stock</th><th class="num">Value</th><th class="num">% of value</th><th class="num">Low items</th></tr></thead>
+        <tbody id="catRows"></tbody>
+      </table>
+    </div>
+
+    <h3 class="sec-title">3. Low stock &amp; expiry watch</h3>
+    <div class="panel">
+      <div class="sec"><h2>Low stock (reorder now)</h2><ul id="lowList"></ul></div>
+      <div class="sec"><h2>Dairy expired / expiring in 14 days</h2><ul id="expList"></ul></div>
+    </div>
+
+    <h3 class="sec-title">4. Stock movements in this period</h3>
+    <div class="table-container">
+      <table>
+        <thead><tr><th>Date</th><th>ID</th><th>Product</th><th>Type</th><th class="num">Qty</th><th class="num">Value</th><th>By</th><th>Note</th></tr></thead>
+        <tbody id="txRows"></tbody>
+      </table>
+    </div>
+    <p id="txEmpty" class="muted" style="margin-top:16px" hidden>No stock movements in this period.</p>
+  </div>
+
+  <footer class="foot">
+    <b>Brew &amp; Beans Inventory System</b><br>
+    Group 4 &middot; Java Programming &middot; Angkor University
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="store.js"></script>
+  <script src="auth.js"></script>
+  <script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var me = Auth.guard(); if (!me) return;
+    Auth.chrome();
+    var $ = function (s) { return document.querySelector(s); };
+    var esc = Store.esc, money = Store.money;
+    var lastRows = [];
+
+    function inRange(t) {
+      var d = new Date(t.date), f = $('#from').value, to = $('#to').value;
+      if (f && d < new Date(f + 'T00:00:00')) return false;
+      if (to && d > new Date(to + 'T23:59:59')) return false;
+      return true;
+    }
+
+    function draw() {
+      var type = $('#typeFilter').value;
+      var items = Store.items().filter(function (p) { return !type || p.type === type; });
+      var ids = {}; items.forEach(function (p) { ids[p.id] = true; });
+      var tx = Store.tx().filter(function (t) { return inRange(t) && ids[t.id]; });
+
+      var inBy = {}, outBy = {}, inSum = 0, outSum = 0;
+      tx.forEach(function (t) {
+        if (t.type === 'IN') { inBy[t.id] = (inBy[t.id] || 0) + t.qty; inSum += t.qty; }
+        else { outBy[t.id] = (outBy[t.id] || 0) + t.qty; outSum += t.qty; }
+      });
+
+      var totalValue = 0, totalQty = 0; lastRows = [];
+      items.forEach(function (p) { totalValue += Store.value(p); totalQty += p.qty; });
+
+      $('#prodRows').innerHTML = items.map(function (p) {
+        var s = Store.status(p), cls = s === 'LOW' ? 'low' : (s === 'MEDIUM' ? 'med' : 'ok');
+        lastRows.push([p.id, p.name, Store.TYPES[p.type], p.qty, p.price.toFixed(2), Store.value(p).toFixed(2), inBy[p.id] || 0, outBy[p.id] || 0, s]);
+        return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.name) + '</td><td>' + Store.TYPES[p.type] + '</td><td class="num">' + p.qty + '</td>' +
+          '<td class="num">' + money(p.price) + '</td><td class="num">' + money(Store.value(p)) + '</td><td class="num">' + (inBy[p.id] || 0) + '</td>' +
+          '<td class="num">' + (outBy[p.id] || 0) + '</td><td><span class="badge ' + cls + '">' + s + '</span></td></tr>';
+      }).join('');
+      $('#prodTotal').innerHTML = '<td colspan="3"><b>TOTAL</b></td><td class="num"><b>' + totalQty + '</b></td><td></td><td class="num"><b>' + money(totalValue) +
+        '</b></td><td class="num"><b>' + inSum + '</b></td><td class="num"><b>' + outSum + '</b></td><td></td>';
+
+      $('#rCount').textContent = items.length;
+      $('#rValue').textContent = money(totalValue);
+      $('#rIn').textContent = inSum;
+      $('#rOut').textContent = outSum;
+
+      var cats = {};
+      items.forEach(function (p) {
+        var c = cats[p.type] = cats[p.type] || { n: 0, q: 0, v: 0, low: 0 };
+        c.n++; c.q += p.qty; c.v += Store.value(p); if (Store.isLow(p)) c.low++;
+      });
+      $('#catRows').innerHTML = Object.keys(cats).map(function (k) {
+        var c = cats[k];
+        return '<tr><td>' + Store.TYPES[k] + '</td><td class="num">' + c.n + '</td><td class="num">' + c.q + '</td><td class="num">' + money(c.v) +
+          '</td><td class="num">' + (totalValue ? (c.v / totalValue * 100).toFixed(1) : '0.0') + '%</td><td class="num">' + c.low + '</td></tr>';
+      }).join('');
+
+      var low = items.filter(Store.isLow);
+      $('#lowList').innerHTML = low.length ? low.map(function (p) { return '<li>' + esc(p.name) + ' (' + p.qty + ' left, reorder at ' + p.reorder + ')</li>'; }).join('') : '<li>All items are above their reorder level.</li>';
+
+      var today = new Date(); today.setHours(0, 0, 0, 0);
+      var exp = items.filter(function (p) { return p.type === 'DAIRY' && (new Date(p.extra + 'T00:00:00') - today) / 86400000 <= 14; });
+      $('#expList').innerHTML = exp.length ? exp.map(function (p) {
+        var days = Math.round((new Date(p.extra + 'T00:00:00') - today) / 86400000);
+        return '<li>' + esc(p.name) + ' - ' + (days < 0 ? '<b style="color:var(--low-text)">expired ' + (-days) + ' day(s) ago</b>' : 'expires in ' + days + ' day(s)') + ' (' + esc(p.extra) + ')</li>';
+      }).join('') : '<li>No dairy items near expiry.</li>';
+
+      $('#txRows').innerHTML = tx.map(function (t) {
+        return '<tr><td>' + esc(new Date(t.date).toLocaleString()) + '</td><td>' + esc(t.id) + '</td><td>' + esc(t.name || '') + '</td>' +
+          '<td><span class="badge ' + (t.type === 'IN' ? 'ok' : 'low') + '">' + t.type + '</span></td><td class="num">' + t.qty + '</td>' +
+          '<td class="num">' + money(t.qty * (t.price || 0)) + '</td><td>' + esc(t.user || '') + '</td><td>' + esc(t.note || '') + '</td></tr>';
+      }).join('');
+      $('#txEmpty').hidden = tx.length > 0;
+    }
+    window.refresh = draw;
+
+    ['#from', '#to'].forEach(function (s) { $(s).onchange = draw; });
+    $('#typeFilter').onchange = draw;
+    $('#btnClear').onclick = function () { $('#from').value = ''; $('#to').value = ''; draw(); };
+    $('#btnPrint').onclick = function () { window.print(); };
+    $('#btnExport').onclick = function () {
+      var head = ['ID', 'Product', 'Category', 'Qty', 'Price', 'Value', 'In', 'Out', 'Status'];
+      var lines = [head.join(',')].concat(lastRows.map(function (r) { return r.map(Store.csvCell).join(','); }));
+      Store.download('stock-report.csv', lines.join('\n') + '\n');
+      Store.log(me.username, 'EXPORT', 'stock-report.csv');
+    };
+    draw();
+  });
+  </script>
+</body>
+</html>

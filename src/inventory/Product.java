@@ -63,6 +63,12 @@ public abstract class Product {
     protected abstract String getExtra();
     public abstract String getDetails();
 
+    /** Category object for this product (links Product to Category). */
+    public Category getCategory() {
+        for (Category c : Category.all()) if (c.getCode().equals(getType())) return c;
+        return null;
+    }
+
     public String toCsv() {
         return String.join(",", getType(), id, name,
                 String.format(Locale.US, "%.2f", price),

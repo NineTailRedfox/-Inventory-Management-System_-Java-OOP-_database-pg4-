@@ -84,6 +84,47 @@ public class InventoryManager {
         return low;
     }
 
+    /** Total units and value for one category. Returns {productCount, units, value}. */
+    public double[] categoryTotals(Category c) {
+        int n = 0, units = 0;
+        double value = 0;
+        for (Product p : products) {
+            if (p.getCategory() == c) { n++; units += p.getQuantity(); value += p.value(); }
+        }
+        return new double[] { n, units, value };
+    }
+
+    /** Total quantity moved for a transaction type (IN or OUT). */
+    public int totalMoved(StockTransaction.Type type) {
+        int sum = 0;
+        for (StockTransaction t : transactions) if (t.getType() == type) sum += t.getQuantity();
+        return sum;
+    }
+
+    /** Printable Stock Report: summary by category, low stock and movement totals. */
+    public String stockReport() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("========== STOCK REPORT ==========\n");
+        sb.append(String.format("%-14s %9s %7s %10s%n", "CATEGORY", "PRODUCTS", "UNITS", "VALUE"));
+        for (Category c : Category.all()) {
+            double[] t = categoryTotals(c);
+            sb.append(String.format(java.util.Locale.US, "%-14s %9d %7d %10.2f%n", c.getDisplayName(), (int) t[0], (int) t[1], t[2]));
+        }
+        sb.append(String.format(java.util.Locale.US, "%-14s %9d %7d %10.2f%n", "TOTAL", products.size(), totalUnits(), totalValue()));
+        sb.append(String.format("%nLow stock items : %d%n", lowStockList().size()));
+        for (Product p : lowStockList())
+            sb.append("  - " + p.getId() + " " + p.getName() + " (" + p.getQuantity() + " left, reorder at " + p.getReorderLevel() + ")\n");
+        sb.append(String.format("Stock In  total : %d units%n", totalMoved(StockTransaction.Type.IN)));
+        sb.append(String.format("Stock Out total : %d units%n", totalMoved(StockTransaction.Type.OUT)));
+        return sb.toString();
+    }
+
+    public int totalUnits() {
+        int units = 0;
+        for (Product p : products) units += p.getQuantity();
+        return units;
+    }
+
     public List<Product> getProducts() { return products; }
     public List<StockTransaction> getTransactions() { return transactions; }
 

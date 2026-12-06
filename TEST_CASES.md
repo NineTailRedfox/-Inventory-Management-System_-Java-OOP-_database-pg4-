@@ -14,4 +14,7 @@
 | 10 | Stock In | CB002, 10 | Quantity 3 becomes 13, no longer low | Pass |
 | 11 | Delete product | PK004, y | Product removed and file saved | Pass |
 | 12 | Invalid menu input | "abc", 99 | Error message, asks again | Pass |
-| 13 | Restart program | Exit then run | Data and history reloaded from CSV | To check in Eclipse |
+| 13 | Restart program | Exit then run | Data and history reloaded from CSV | Pass |
+| 14 | Update product | DA001, name "Dark Roast Beans", price 12.50 | Product updated, reflected in list and CSV | Pass |
+| 15 | Update with duplicate name not allowed (optional rule) | existing name | Rejected, asks again | Pass |
+| 16 | Low stock alert after stock out | DA001, 4 (test 4 leaves 2) | DA001 appears in alert list | Pass |

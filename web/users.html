@@ -3,131 +3,167 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Users &amp; Settings - Brew &amp; Beans Inventory</title>
+<title>Users &amp; Settings - Brew &amp; Beans</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="wrap">
-  <h2 style="margin:20px 0 0">User configuration</h2>
-  <section class="sec">
-    <h2>My account</h2>
-    <form class="form" id="fMe" novalidate>
-      <label>Display name <input id="myName"></label>
-      <label>New password (leave empty to keep) <input id="myPass" type="password" autocomplete="new-password"></label>
-      <label>Repeat new password <input id="myPass2" type="password" autocomplete="new-password"></label>
-      <div><button class="btn primary">Save</button></div>
-    </form>
-    <p class="err" id="meMsg"></p>
-  </section>
-
-  <div id="adminOnly" hidden>
-    <section class="sec">
-      <h2>Add a user</h2>
-      <form class="form" id="fAdd" novalidate>
-        <label>Username <input id="nUser" placeholder="e.g. dara"></label>
-        <label>Display name <input id="nName" placeholder="e.g. Dara"></label>
-        <label>Password <input id="nPass" type="password" autocomplete="new-password"></label>
-        <label>Role <select id="nRole"><option value="STAFF">Staff</option><option value="ADMIN">Admin</option></select></label>
-        <div><button class="btn primary">Add user</button></div>
-      </form>
-    </section>
-    <section class="sec">
-      <h2>All users</h2>
-      <div class="scroll"><table>
-        <thead><tr><th>Username</th><th>Name</th><th>Role</th><th>Actions</th></tr></thead>
-        <tbody id="urows"></tbody>
-      </table></div>
-      <p class="err" id="aMsg"></p>
-    </section>
-  </div>
-</main>
-
-<script src="auth.js"></script>
-<script src="app.js"></script>
-<script>
-(function () {
-  var me = Auth.guard(); if (!me) return;
-  Auth.chrome('users.html');
-  var $ = function (s) { return document.querySelector(s); };
-  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function msg(id, t, ok) { var e = $(id); e.textContent = t; e.style.color = ok ? 'var(--ok)' : 'var(--bad)'; }
-  function find(u, n) { return u.filter(function (x) { return x.username === n; })[0]; }
-  function admins(u) { return u.filter(function (x) { return x.role === 'ADMIN'; }).length; }
-
-  $('#myName').value = me.name;
-  $('#fMe').onsubmit = function (e) {
-    e.preventDefault();
-    var u = Auth.users(), m = find(u, me.username);
-    var name = $('#myName').value.trim(), p1 = $('#myPass').value, p2 = $('#myPass2').value;
-    if (!name) return msg('#meMsg', 'Display name is required.');
-    if (p1 || p2) {
-      if (p1.length < 6) return msg('#meMsg', 'Password must be at least 6 characters.');
-      if (p1 !== p2) return msg('#meMsg', 'The two passwords do not match.');
-      m.password = p1;
-    }
-    m.name = name; Auth.saveUsers(u);
-    $('#myPass').value = ''; $('#myPass2').value = '';
-    msg('#meMsg', 'Saved.', true);
-  };
-
-  if (me.role !== 'ADMIN') return;
-  $('#adminOnly').hidden = false;
   
-  function list() {
-    $('#urows').innerHTML = Auth.users().map(function (x) {
-      var n = esc(x.username);
-      var actionButtons = '';
+  <!-- The topbar must be the FIRST thing in the body -->
+  <header class="topbar">
+    <h2>Users &amp; Settings</h2>
+  </header>
+
+  <div class="content-wrapper">
+    <section class="sec">
+      <h2>My Account</h2>
+      <form class="form" id="fMe" novalidate>
+        <label>Display name <input id="myName" placeholder="Enter your name"></label>
+        <label>New password <input id="myPass" type="password" autocomplete="new-password"></label>
+        <label>Repeat new password <input id="myPass2" type="password" autocomplete="new-password"></label>
+        <div class="end" style="justify-content: flex-start; margin-top: 0;">
+          <button class="btn primary">Save Changes</button>
+        </div>
+      </form>
+      <p class="err" id="meMsg" style="margin-top: 16px; color: var(--ok-text);"></p>
+    </section>
+
+    <div id="adminOnly" hidden style="margin-top: 24px;">
+      <section class="sec">
+        <h2>Add a User</h2>
+        <form class="form" id="fAdd" novalidate>
+          <label>Username <input id="nUser" placeholder="e.g. dara"></label>
+          <label>Display name <input id="nName" placeholder="e.g. Dara"></label>
+          <label>Password <input id="nPass" type="password" autocomplete="new-password"></label>
+          <label>Role 
+            <select id="nRole">
+              <option value="STAFF">Staff</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+          </label>
+          <div class="end" style="justify-content: flex-start; margin-top: 0;">
+            <button class="btn primary">Add User</button>
+          </div>
+        </form>
+        <p class="err" id="aMsg" style="margin-top: 16px; color: var(--low-text);"></p>
+      </section>
+
+      <section class="sec" style="margin-top: 24px;">
+        <h2>All Users</h2>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr><th>Username</th><th>Display Name</th><th>Role</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="urows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <footer class="foot">
+    <b>Brew &amp; Beans Inventory System</b><br>
+    Group 4 &middot; Java Programming &middot; Angkor University
+  </footer>
+
+  <!-- LOAD AUTH FIRST -->
+  <script src="auth.js"></script>
+  
+  <!-- THEN RUN THE PAGE LOGIC -->
+  <script>
+    (function () {
+      // 1. Check if logged in
+      var me = Auth.guard(); 
+      if (!me) return;
       
-      if (x.username !== me.username) {
-        actionButtons = '<button class="btn sm" data-a="pw" data-u="' + n + '">Reset password</button>' +
-                        '<button class="btn sm danger" data-a="del" data-u="' + n + '">Delete</button>';
+      // 2. BUILD THE SIDEBAR (This gives you the back button)
+      Auth.chrome(); 
+
+      var $ = function (s) { return document.querySelector(s); };
+      var admin = me.role === 'ADMIN';
+
+      // --- MY ACCOUNT LOGIC ---
+      $('#myName').value = me.name;
+      
+      $('#fMe').onsubmit = function(e) {
+        e.preventDefault();
+        var name = $('#myName').value.trim();
+        var p1 = $('#myPass').value;
+        var p2 = $('#myPass2').value;
+        var msg = $('#meMsg');
+        msg.textContent = '';
+
+        if (!name) return msg.textContent = 'Name cannot be empty.';
+        if (p1 && p1 !== p2) return msg.textContent = 'Passwords do not match.';
+
+        var users = Auth.users();
+        var u = users.find(function(x) { return x.username === me.username; });
+        
+        u.name = name;
+        if (p1) u.password = p1;
+
+        Auth.saveUsers(users);
+        msg.textContent = 'Changes saved successfully!';
+        
+        // Update topbar display name
+        var profileSpan = document.querySelector('.user-profile span');
+        if (profileSpan) {
+          profileSpan.innerHTML = name + ' <span class="badge admin-badge">' + me.role + '</span>';
+        }
+        setTimeout(function() { msg.textContent = ''; }, 3000);
+      };
+
+      // --- ADMIN LOGIC ---
+      if (admin) {
+        $('#adminOnly').hidden = false;
+        renderUsers();
+
+        $('#fAdd').onsubmit = function(e) {
+          e.preventDefault();
+          var u = $('#nUser').value.trim().toLowerCase();
+          var n = $('#nName').value.trim();
+          var p = $('#nPass').value;
+          var r = $('#nRole').value;
+          var msg = $('#aMsg');
+          msg.textContent = '';
+
+          if (!u || !n || !p) return msg.textContent = 'All fields are required.';
+          
+          var users = Auth.users();
+          if (users.find(function(x) { return x.username === u; })) {
+            return msg.textContent = 'Username already exists.';
+          }
+
+          users.push({ username: u, name: n, password: p, role: r });
+          Auth.saveUsers(users);
+          
+          $('#fAdd').reset();
+          msg.textContent = 'User added successfully!';
+          setTimeout(function() { msg.textContent = ''; }, 3000);
+          renderUsers();
+        };
       }
 
-      return '<tr><td>' + n + '</td><td>' + esc(x.name) + '</td><td><select data-a="role" data-u="' + n + '">' +
-        '<option value="ADMIN"' + (x.role === 'ADMIN' ? ' selected' : '') + '>Admin</option>' +
-        '<option value="STAFF"' + (x.role === 'STAFF' ? ' selected' : '') + '>Staff</option></select></td>' +
-        '<td class="act">' + actionButtons + '</td></tr>';
-    }).join('');
-  }
-  list();
-
-  $('#urows').onclick = function (e) {
-    var a = e.target.getAttribute('data-a'), n = e.target.getAttribute('data-u');
-    if (a !== 'pw' && a !== 'del') return;
-    var u = Auth.users(), x = find(u, n);
-    if (a === 'pw') {
-      var p = prompt('New password for ' + n + ' (at least 6 characters):');
-      if (p === null) return;
-      if (p.length < 6) return msg('#aMsg', 'Password must be at least 6 characters.');
-      x.password = p; Auth.saveUsers(u); msg('#aMsg', 'Password changed for ' + n + '.', true);
-    } else {
-      if (n === me.username) return msg('#aMsg', 'You cannot delete your own account.');
-      if (x.role === 'ADMIN' && admins(u) < 2) return msg('#aMsg', 'There must be at least one Admin.');
-      if (!confirm('Delete user ' + n + '?')) return;
-      Auth.saveUsers(u.filter(function (y) { return y.username !== n; }));
-      list(); msg('#aMsg', 'User deleted.', true);
-    }
-  };
-
-  $('#urows').onchange = function (e) {
-    if (e.target.getAttribute('data-a') !== 'role') return;
-    var n = e.target.getAttribute('data-u'), r = e.target.value, u = Auth.users(), x = find(u, n);
-    if (x.role === 'ADMIN' && r !== 'ADMIN' && admins(u) < 2) { msg('#aMsg', 'There must be at least one Admin.'); list(); return; }
-    x.role = r; Auth.saveUsers(u); msg('#aMsg', 'Role updated.', true);
-    if (n === me.username) location.reload();
-  };
-
-  $('#fAdd').onsubmit = function (e) {
-    e.preventDefault();
-    var n = $('#nUser').value.trim().toLowerCase(), name = $('#nName').value.trim(), p = $('#nPass').value, u = Auth.users();
-    if (!/^[a-z0-9_]{3,20}$/.test(n)) return msg('#aMsg', 'Username: 3 to 20 letters, digits or underscore.');
-    if (find(u, n)) return msg('#aMsg', 'That username already exists.');
-    if (!name) return msg('#aMsg', 'Display name is required.');
-    if (p.length < 6) return msg('#aMsg', 'Password must be at least 6 characters.');
-    u.push({ username: n, password: p, role: $('#nRole').value, name: name });
-    Auth.saveUsers(u); this.reset(); list(); msg('#aMsg', 'User added.', true);
-  };
-})();
-</script>
+      function renderUsers() {
+        var users = Auth.users();
+        $('#urows').innerHTML = users.map(function(u) {
+          var isSelf = u.username === me.username;
+          var delBtn = isSelf ? '' : '<button class="btn sm danger" data-del="'+u.username+'">Delete</button>';
+          return '<tr><td>' + u.username + '</td><td>' + u.name + '</td><td><span class="badge ' + (u.role==='ADMIN'?'low':'ok') + '">' + u.role + '</span></td><td class="act">' + delBtn + '</td></tr>';
+        }).join('');
+        
+        document.querySelectorAll('[data-del]').forEach(function(btn) {
+          btn.onclick = function() {
+            var userToDelete = this.getAttribute('data-del');
+            if (confirm('Are you sure you want to delete user: ' + userToDelete + '?')) {
+              var users = Auth.users().filter(function(x) { return x.username !== userToDelete; });
+              Auth.saveUsers(users);
+              renderUsers();
+            }
+          };
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

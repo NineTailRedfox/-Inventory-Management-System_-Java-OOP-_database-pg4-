@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock In - Brew &amp; Beans</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="IN">
+  <header class="topbar"><h2>Stock In</h2></header>
+
+  <div class="content-wrapper">
+    <section class="stats">
+      <div class="stat-card"><span>Stock In transactions today</span><b id="tCount">0</b></div>
+      <div class="stat-card"><span>Units today</span><b id="tQty">0</b></div>
+      <div class="stat-card"><span>Value today</span><b id="tVal">$0.00</b></div>
+    </section>
+
+    <section class="sec" style="margin-bottom:24px;">
+      <h2>Record Stock In</h2>
+      <form class="form" id="fMove" novalidate>
+        <label>Product <select id="product"></select></label>
+        <label>Quantity <input id="qty" type="number" min="1" step="1" placeholder="e.g. 10"></label>
+        <label>Supplier / Invoice <input id="ref" placeholder="e.g. Angkor Coffee Co. / INV-1021"></label>
+        <label>Note (optional) <input id="note" placeholder="e.g. new delivery"></label>
+        <div><button class="btn primary" type="submit">Confirm Stock In</button></div>
+      </form>
+      <p class="err" id="err" style="margin-top:12px;"></p>
+      <div class="preview" id="preview">Choose a product to see its current stock.</div>
+    </section>
+
+    <h2 style="font-size:18px;margin-bottom:12px;">Latest 10 Stock In records</h2>
+    <div class="table-container">
+      <table>
+        <thead><tr><th>Date</th><th>ID</th><th>Product</th><th class="num">Qty</th><th class="num">Before &rarr; After</th><th>Supplier / Invoice</th><th>By</th><th>Note</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="muted" style="margin-top:16px;color:var(--ink-muted);" hidden>No Stock In records yet.</p>
+  </div>
+
+  <footer class="foot">
+    <b>Brew &amp; Beans Inventory System</b><br>
+    Group 4 &middot; Java Programming &middot; Angkor University
+  </footer>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="store.js"></script>
+  <script src="auth.js"></script>
+  <script src="stock.js"></script>
+</body>
+</html>

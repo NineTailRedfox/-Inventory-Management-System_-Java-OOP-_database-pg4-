@@ -1,39 +1,72 @@
 # Brew & Beans Inventory Management System (Group 4)
 
-Java console application for a coffee shop stock inventory, plus an optional web screen.
+A dual-platform Inventory Management System for a coffee shop. Features a Java OOP
+console app with CSV data persistence, and a responsive Web UI built with HTML/CSS/JS
+featuring role-based login, stock tracking, and local storage. Built for Group 4,
+Angkor University — Java Programming course.
 
 ## Folder layout
+
 ```
-InventoryManagementSystem/
-  .project, .classpath      Eclipse project files
-  src/inventory/*.java      Java source code (8 files)
-  data/                     inventory.csv and transactions.csv (sample data is fictional)
-  web/                      index.html, style.css, app.js (keep these 3 together)
-  run-java.bat              Windows: compile and run the Java program
-  open-web.bat              Windows: open the web screen
-  README.md, TEST_CASES.md
+├── open-web.bat / run-java.bat
+├── src/inventory/   Product (abstract), CoffeeBean, Dairy, Packaging, Category,
+│                    StockTransaction, InsufficientStockException, InventoryManager, Main
+├── data/            inventory.csv, transactions.csv
+└── web/
+    ├── store.js         shared data layer (ONE place for totals, stock moves, user log)
+    ├── auth.js          login, roles, sidebar
+    ├── login.html  panel.html (Dashboard)  index.html (Inventory)
+    ├── stock-in.html  stock-out.html  stock.js
+    ├── reports.html     Stock Report (by product / category / low stock / expiry / movements)
+    ├── user-log.html    User activity log + per-user report (admin only)
+    └── users.html       Manage users / my account
 ```
 
-## Run the Java program
-- Easiest (Windows): double-click `run-java.bat`.
-- VS Code terminal, opened in this folder:
-  `javac -d bin src/inventory/*.java` then `java -cp bin inventory.Main`
-- Eclipse: File > Import > Existing Projects into Workspace > select this folder, then run `Main.java`.
+## How to run
 
-Always start from this folder so `data/inventory.csv` is found.
+### Java console app
+1. Install JDK 8+ and add it to PATH.
+2. Double-click `run-java.bat` (Windows) or run:
+   javac -d bin src/inventory/*.java
+   java -cp bin inventory.Main
 
-## Open the web screen
-Double-click `open-web.bat` or `web/index.html`. It stores its data in the browser and is not connected to the Java program. Export CSV and Import CSV use the same format as `data/inventory.csv`.
+### Web UI
+Double-click `open-web.bat` — opens `web/index.html` in your default browser.
+Login: `admin` / `admin123` (admin) or `staff` / `staff123` (staff).
 
-## Java files
-| File | Role |
-|---|---|
-| `Main.java` | Console menu and validated input only |
-| `InventoryManager.java` | All business logic, ArrayLists, CSV load/save |
-| `Product.java` | Abstract base class (encapsulation, validation) |
-| `CoffeeBean.java`, `Dairy.java`, `Packaging.java` | Subclasses overriding `getDetails()` (inheritance, polymorphism) |
-| `StockTransaction.java` | Stock In / Stock Out record |
-| `InsufficientStockException.java` | Custom exception for Stock Out |
+## Features
 
-## Menu
-1 Add, 2 View, 3 Search, 4 Update, 5 Delete, 6 Stock In, 7 Stock Out, 8 Inventory Value, 9 Low Stock Alert, 10 Transaction History, 0 Save and Exit.
+| Feature | Java | Web |
+|---|---|---|
+| Add / View / Search / Update / Delete product | ✅ | ✅ |
+| Stock In / Stock Out with validation | ✅ | ✅ |
+| Inventory value calculation | ✅ | ✅ |
+| Low stock alert | ✅ | ✅ |
+| CSV persistence | ✅ | localStorage |
+| Role-based login | — | ✅ |
+| Stock Report | ✅ (menu 11) | ✅ (Stock Report page) |
+| Dedicated Stock In / Stock Out pages | — | ✅ |
+| User activity log + report (admin) | — | ✅ |
+
+## OOP concepts applied
+
+- **Encapsulation** — private fields in `Product`, `Category`, `StockTransaction`
+  exposed only through getters/setters.
+- **Inheritance** — `Category` is the parent class; `Product` and `StockTransaction`
+  reference it, and the class hierarchy is documented in the Class Diagram.
+- **Polymorphism** — `Product.toString()` and `StockTransaction.toString()` are
+  overridden to produce CSV-friendly and display-friendly output; `Main` calls
+  them polymorphically through the `Object` reference during printing.
+- **ArrayList** — `InventoryManager` stores `ArrayList<Product>` and
+  `ArrayList<StockTransaction>`.
+- **Exception handling** — `NumberFormatException` and invalid-input cases are
+  caught in `InventoryManager` input helpers; the program never crashes on bad input.
+- **Input validation** — every numeric/text prompt re-asks on invalid input
+  (see `InventoryManager.readInt`, `readNonEmptyString`).
+
+## Data files
+
+- `data/inventory.csv`    — `id,name,category,price,quantity,minStock,lastUpdated`
+- `data/transactions.csv` — `txId,productId,type,quantity,date,note`
+
+CSV is reloaded on startup; every mutation is written back immediately.

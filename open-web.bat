@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0web\index.html"
+call "%~dp0run-web.bat"

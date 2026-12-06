@@ -3,30 +3,56 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Log in - Brew &amp; Beans Inventory</title>
+<title>Login | Brew &amp; Beans</title>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
-<main class="wrap">
-  <form class="login" id="fLogin" novalidate>
-    <h1>&#9749; Brew &amp; Beans</h1>
-    <p class="muted">Log in to the inventory system</p>
-    <label>Username <input id="user" autocomplete="username" autofocus></label>
-    <label>Password <input id="pass" type="password" autocomplete="current-password"></label>
-    <p class="err" id="err"></p>
-    <button class="btn primary">Log in</button>
-    <div class="hint">Demo accounts:<br><b>admin</b> / admin123 (full access)<br><b>staff</b> / staff123 (view, search, stock in/out)</div>
-  </form>
-</main>
-<footer class="foot"><b>Brew &amp; Beans Inventory System</b><br>Group 4 &middot; Java Programming &middot; Angkor University<br>Demo login only, not secure &middot; End of page</footer>
-<script src="auth.js"></script>
-<script>
-if (Auth.current()) location.replace('panel.html');
-document.getElementById('fLogin').onsubmit = function (e) {
-  e.preventDefault();
-  if (Auth.login(document.getElementById('user').value, document.getElementById('pass').value)) location.href = 'panel.html';
-  else document.getElementById('err').textContent = 'Wrong username or password.';
-};
-</script>
+<body class="login-body">
+
+  <div class="login-page">
+    <div class="login-card">
+      
+      <div class="login-logo">
+        <div class="icon">☕</div>
+        <h1>Brew &amp; Beans</h1>
+        <p>Inventory Management System</p>
+      </div>
+      
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="loginUser" placeholder="Enter your username" required>
+        </div>
+        
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPass" placeholder="Enter your password" required>
+        </div>
+        
+        <button type="submit" class="btn-login">Log In</button>
+      </form>
+
+      <div class="login-footer">
+        <strong>Demo accounts:</strong><br><br>
+        <b>Admin:</b> admin / admin123 (Full Access)<br>
+        <b>Staff:</b> staff / staff123 (View, Search, Stock In/Out)
+      </div>
+      
+    </div>
+  </div>
+
+  <script src="store.js"></script>
+  <script src="auth.js"></script>
+  <script>
+    document.getElementById('loginForm').onsubmit = function(e) {
+        e.preventDefault();
+        const u = document.getElementById('loginUser').value;
+        const p = document.getElementById('loginPass').value;
+        if (Auth.login(u, p)) {
+            window.location.href = 'panel.html'; // GO TO DASHBOARD
+        } else {
+            alert('Invalid username or password');
+        }
+    };
+  </script>
 </body>
 </html>

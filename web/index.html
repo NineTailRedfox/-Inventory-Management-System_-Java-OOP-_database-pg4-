@@ -3,104 +3,320 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brew &amp; Beans Inventory</title>
+<title>Inventory - Brew &amp; Beans</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="top">
-  <div class="wrap bar">
-    <h1>&#9749; Brew &amp; Beans Inventory</h1>
-    <div class="btns">
-      <button class="btn primary" id="btnAdd">+ Add Product</button>
-      <button class="btn" id="btnExport">Export CSV</button>
-      <label class="btn" for="importFile">Import CSV</label>
-      <input type="file" id="importFile" accept=".csv,text/csv" hidden>
-      <button class="btn ghost" id="btnReset">Reset sample data</button>
+
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <h2>Inventory Management</h2>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <div class="content-wrapper">
+    <div class="action-bar">
+      <div class="btns">
+        <button class="btn primary" id="btnAdd">+ Add Product</button>
+        <button class="btn" id="btnExport">Export CSV</button>
+        <label class="btn" for="importFile">Import CSV</label>
+        <input type="file" id="importFile" accept=".csv,text/csv" hidden>
+        <button class="btn danger" id="btnReset">Reset sample data</button>
+      </div>
     </div>
+
+    <section class="stats">
+      <div class="stat-card"><span>Total Products</span><b id="sCount">0</b></div>
+      <div class="stat-card"><span>Inventory Value</span><b id="sValue">$0.00</b></div>
+      <div class="stat-card"><span>Low Stock Items</span><b id="sLow" style="color: var(--low-text);">0</b></div>
+    </section>
+
+    <div id="alertBox" class="alert-banner" hidden></div>
+
+    <nav class="tabs">
+      <button id="tabP" class="tab on">Products</button>
+      <button id="tabH" class="tab">History</button>
+    </nav>
+
+    <section id="viewProducts">
+      <div class="tools">
+        <input id="search" type="search" placeholder="Search by ID or name...">
+        <select id="typeFilter">
+          <option value="">All types</option>
+          <option value="COFFEE">Coffee Bean</option>
+          <option value="DAIRY">Dairy</option>
+          <option value="PACKAGING">Packaging</option>
+        </select>
+      </div>
+      
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th><th>Name</th><th>Type</th><th class="num">Qty</th>
+              <th class="num">Price</th><th class="num">Reorder</th><th class="num">Value</th>
+              <th>Details</th><th>Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <p id="empty" class="muted" hidden style="margin-top: 16px;">No products found.</p>
+    </section>
+
+    <section id="viewHistory" hidden>
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr><th>Date</th><th>ID</th><th>Product</th><th>Type</th><th class="num">Qty</th><th class="num">Before &rarr; After</th><th>By</th><th>Note</th></tr>
+          </thead>
+          <tbody id="hrows"></tbody>
+        </table>
+      </div>
+      <p id="hempty" class="muted" hidden style="margin-top: 16px;">No stock movements yet. Use Stock In or Stock Out.</p>
+    </section>
   </div>
-</header>
 
-<main class="wrap">
-  <section class="stats">
-    <div class="card"><span>Products</span><b id="sCount">0</b></div>
-    <div class="card"><span>Inventory value</span><b id="sValue">$0.00</b></div>
-    <div class="card"><span>Low stock items</span><b id="sLow">0</b></div>
-  </section>
+  <!-- FOOTER -->
+  <footer class="foot">
+    <b>Brew &amp; Beans Inventory System</b><br>
+    Group 4 &middot; Java Programming &middot; Angkor University
+  </footer>
 
-  <div id="alertBox" class="alert" hidden></div>
+  <!-- DIALOGS -->
+  <dialog id="dlgProduct">
+    <form id="fProduct" novalidate>
+      <h2 id="pTitle">Add Product</h2>
+      <label>Type
+        <select id="pType">
+          <option value="COFFEE">Coffee Bean</option>
+          <option value="DAIRY">Dairy</option>
+          <option value="PACKAGING">Packaging</option>
+        </select>
+      </label>
+      <label>Product ID <input id="pId" placeholder="e.g. CB004"></label>
+      <label>Name <input id="pName" placeholder="e.g. Espresso Blend 1kg"></label>
+      <div class="row3">
+        <label>Price ($) <input id="pPrice" type="number" step="0.01" min="0"></label>
+        <label>Quantity <input id="pQty" type="number" step="1" min="0"></label>
+        <label>Reorder level <input id="pReorder" type="number" step="1" min="0"></label>
+      </div>
+      <label><span id="pExtraLabel">Roast level</span> <input id="pExtra"></label>
+      <p class="err" id="pErr"></p>
+      <div class="end">
+        <button type="button" class="btn" data-close="dlgProduct">Cancel</button>
+        <button class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
 
-  <nav class="tabs">
-    <button id="tabP" class="tab on">Products</button>
-    <button id="tabH" class="tab">History</button>
-  </nav>
+  <dialog id="dlgStock">
+    <form id="fStock" novalidate>
+      <h2 id="sTitle">Stock In</h2>
+      <p id="sInfo" class="muted"></p>
+      <label>Quantity <input id="sQty" type="number" step="1" min="1"></label>
+      <label>Note (optional) <input id="sNote" placeholder="e.g. new delivery"></label>
+      <p class="err" id="sErr"></p>
+      <div class="end">
+        <button type="button" class="btn" data-close="dlgStock">Cancel</button>
+        <button class="btn primary">Confirm</button>
+      </div>
+    </form>
+  </dialog>
 
-  <section id="viewProducts">
-    <div class="tools">
-      <input id="search" type="search" placeholder="Search by ID or name...">
-      <select id="typeFilter">
-        <option value="">All types</option>
-        <option value="COFFEE">Coffee Bean</option>
-        <option value="DAIRY">Dairy</option>
-        <option value="PACKAGING">Packaging</option>
-      </select>
-    </div>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>ID</th><th>Name</th><th>Type</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Reorder</th><th class="num">Value</th><th>Details</th><th>Status</th><th>Actions</th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-    </div>
-    <p id="empty" class="muted" hidden>No products found.</p>
-  </section>
+  <div id="toast" class="toast" hidden></div>
 
-  <section id="viewHistory" hidden>
-    <div class="scroll">
-      <table>
-        <thead><tr><th>Date</th><th>ID</th><th>Type</th><th class="num">Qty</th><th>Note</th></tr></thead>
-        <tbody id="hrows"></tbody>
-      </table>
-    </div>
-    <p id="hempty" class="muted" hidden>No stock movements yet. Use Stock In or Stock Out.</p>
-  </section>
-</main>
+  <!-- LOAD SHARED DATA + AUTH -->
+  <script src="store.js"></script>
+  <script src="auth.js"></script>
 
-<dialog id="dlgProduct">
-  <form id="fProduct" novalidate>
-    <h2 id="pTitle">Add Product</h2>
-    <label>Type
-      <select id="pType">
-        <option value="COFFEE">Coffee Bean</option>
-        <option value="DAIRY">Dairy</option>
-        <option value="PACKAGING">Packaging</option>
-      </select>
-    </label>
-    <label>Product ID <input id="pId" placeholder="e.g. CB004"></label>
-    <label>Name <input id="pName" placeholder="e.g. Espresso Blend 1kg"></label>
-    <div class="row3">
-      <label>Price ($) <input id="pPrice" type="number" step="0.01" min="0"></label>
-      <label>Quantity <input id="pQty" type="number" step="1" min="0"></label>
-      <label>Reorder level <input id="pReorder" type="number" step="1" min="0"></label>
-    </div>
-    <label><span id="pExtraLabel">Roast level</span> <input id="pExtra"></label>
-    <p class="err" id="pErr"></p>
-    <div class="end"><button type="button" class="btn" data-close="dlgProduct">Cancel</button><button class="btn primary">Save</button></div>
-  </form>
-</dialog>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+        var me = Auth.current();
+        if (!me) { window.location.href = 'login.html'; return; }
+        Auth.chrome();
 
-<dialog id="dlgStock">
-  <form id="fStock" novalidate>
-    <h2 id="sTitle">Stock In</h2>
-    <p id="sInfo" class="muted"></p>
-    <label>Quantity <input id="sQty" type="number" step="1" min="1"></label>
-    <label>Note (optional) <input id="sNote" placeholder="e.g. new delivery"></label>
-    <p class="err" id="sErr"></p>
-    <div class="end"><button type="button" class="btn" data-close="dlgStock">Cancel</button><button class="btn primary">Confirm</button></div>
-  </form>
-</dialog>
+        var $ = function (s) { return document.querySelector(s); };
+        var ADMIN = me.role === 'ADMIN';
+        if (!ADMIN) {
+            ['#btnAdd', '#btnReset', 'label[for="importFile"]'].forEach(function (s) { var el = $(s); if (el) el.hidden = true; });
+        }
 
-<div id="toast" class="toast" hidden></div>
+        var TYPES = Store.TYPES;
+        var LABEL = { COFFEE: 'Roast level', DAIRY: 'Expiry date', PACKAGING: 'Size' };
+        var esc = Store.esc, money = Store.money;
+        var editingId = null, stockMode = 'IN', stockId = null;
 
-<script src="auth.js"></script>
-<script src="app.js"></script>
+        function toast(msg, bad) {
+            var t = $('#toast'); t.textContent = msg; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false;
+            clearTimeout(toast.h); toast.h = setTimeout(function () { t.hidden = true; }, 2600);
+        }
+        function details(p) {
+            if (p.type === 'COFFEE') return 'Roast: ' + esc(p.extra);
+            if (p.type === 'DAIRY') return 'Expires: ' + esc(p.extra) + (p.extra < new Date().toISOString().slice(0, 10) ? ' (EXPIRED)' : '');
+            return 'Size: ' + esc(p.extra);
+        }
+
+        function render() {
+            var items = Store.items(), tx = Store.tx();     // always read fresh data
+            var q = $('#search').value.trim().toLowerCase(), t = $('#typeFilter').value;
+            var list = items.filter(function (p) {
+                return (!t || p.type === t) && (!q || p.id.toLowerCase().indexOf(q) > -1 || p.name.toLowerCase().indexOf(q) > -1);
+            });
+            var rank = { LOW: 1, MEDIUM: 2, OK: 3 };
+            list.sort(function (a, b) { return rank[Store.status(a)] - rank[Store.status(b)]; });
+
+            $('#rows').innerHTML = list.map(function (p) {
+                var s = Store.status(p), cls = s === 'LOW' ? 'low' : (s === 'MEDIUM' ? 'med' : 'ok');
+                var btns = '<button class="btn sm" data-a="in" data-id="' + esc(p.id) + '">+ In</button>' +
+                           '<button class="btn sm" data-a="out" data-id="' + esc(p.id) + '">&minus; Out</button>';
+                if (ADMIN) btns += '<button class="btn sm" data-a="edit" data-id="' + esc(p.id) + '">Edit</button>' +
+                                   '<button class="btn sm danger" data-a="del" data-id="' + esc(p.id) + '">Delete</button>';
+                return '<tr><td>' + esc(p.id) + '</td><td>' + esc(p.name) + '</td><td><span class="chip">' + TYPES[p.type] + '</span></td>' +
+                    '<td class="num">' + p.qty + '</td><td class="num">' + money(p.price) + '</td><td class="num">' + p.reorder + '</td>' +
+                    '<td class="num">' + money(Store.value(p)) + '</td><td>' + details(p) + '</td>' +
+                    '<td><span class="badge ' + cls + '">' + s + '</span></td><td class="act">' + btns + '</td></tr>';
+            }).join('');
+            $('#empty').hidden = list.length > 0;
+
+            // Summary cards use the SAME Store.stats() as the dashboard
+            var st = Store.stats();
+            $('#sCount').textContent = st.count;
+            $('#sValue').textContent = money(st.value);
+            $('#sLow').textContent = st.lowCount;
+            var box = $('#alertBox');
+            box.hidden = st.lowCount === 0;
+            box.textContent = st.lowCount ? 'Low stock alert: ' + st.low.map(function (p) { return p.name + ' (' + p.qty + ' left)'; }).join(', ') : '';
+
+            $('#hrows').innerHTML = tx.map(function (h) {
+                return '<tr><td>' + esc(new Date(h.date).toLocaleString()) + '</td><td>' + esc(h.id) + '</td><td>' + esc(h.name || '') + '</td><td>' +
+                    '<span class="badge ' + (h.type === 'IN' ? 'ok' : 'low') + '">' + h.type + '</span></td><td class="num">' + h.qty + '</td>' +
+                    '<td class="num">' + (h.before != null ? h.before + ' &rarr; ' + h.after : '') + '</td><td>' + esc(h.user || '') + '</td><td>' + esc(h.note || '') + '</td></tr>';
+            }).join('');
+            $('#hempty').hidden = tx.length > 0;
+        }
+        window.refresh = render;
+
+        $('#tabP').onclick = function () { $('#viewProducts').hidden = false; $('#viewHistory').hidden = true; $('#tabP').classList.add('on'); $('#tabH').classList.remove('on'); };
+        $('#tabH').onclick = function () { $('#viewProducts').hidden = true; $('#viewHistory').hidden = false; $('#tabH').classList.add('on'); $('#tabP').classList.remove('on'); };
+        $('#search').oninput = render;
+        $('#typeFilter').onchange = render;
+        document.addEventListener('click', function (e) {
+            var id = e.target.getAttribute && e.target.getAttribute('data-close');
+            if (id) $('#' + id).close();
+        });
+
+        function syncExtra() {
+            var t = $('#pType').value;
+            $('#pExtraLabel').textContent = LABEL[t];
+            $('#pExtra').type = t === 'DAIRY' ? 'date' : 'text';
+        }
+        $('#pType').onchange = syncExtra;
+
+        function openProduct(p) {
+            editingId = p ? p.id : null;
+            $('#pTitle').textContent = p ? 'Edit Product' : 'Add Product';
+            $('#pErr').textContent = '';
+            $('#pType').value = p ? p.type : 'COFFEE'; $('#pType').disabled = !!p;
+            syncExtra();
+            $('#pId').value = p ? p.id : ''; $('#pId').disabled = !!p;
+            $('#pName').value = p ? p.name : '';
+            $('#pPrice').value = p ? p.price : ''; $('#pQty').value = p ? p.qty : ''; $('#pReorder').value = p ? p.reorder : '';
+            $('#pExtra').value = p ? p.extra : '';
+            $('#dlgProduct').showModal();
+        }
+        function bad(s) { return !s || s.indexOf(',') > -1; }
+
+        $('#fProduct').onsubmit = function (e) {
+            e.preventDefault();
+            var items = Store.items();
+            var d = { type: $('#pType').value, id: $('#pId').value.trim().toUpperCase(), name: $('#pName').value.trim(),
+                      price: parseFloat($('#pPrice').value), qty: parseInt($('#pQty').value, 10),
+                      reorder: parseInt($('#pReorder').value, 10), extra: $('#pExtra').value.trim() };
+            var err = '';
+            if (bad(d.id)) err = 'Product ID must not be empty or contain a comma.';
+            else if (!editingId && Store.find(d.id)) err = 'A product with ID ' + d.id + ' already exists.';
+            else if (bad(d.name)) err = 'Name must not be empty or contain a comma.';
+            else if (isNaN(d.price) || d.price < 0) err = 'Price must be a number, 0 or more.';
+            else if (isNaN(d.qty) || d.qty < 0) err = 'Quantity must be a whole number, 0 or more.';
+            else if (isNaN(d.reorder) || d.reorder < 0) err = 'Reorder level must be a whole number, 0 or more.';
+            else if (bad(d.extra)) err = LABEL[d.type] + ' is required (no commas).';
+            if (err) { $('#pErr').textContent = err; return; }
+            if (editingId) {
+                var p = items.filter(function (x) { return x.id === editingId; })[0];
+                p.name = d.name; p.price = d.price; p.qty = d.qty; p.reorder = d.reorder; p.extra = d.extra;
+                Store.log(me.username, 'PRODUCT_UPDATE', d.id + ' ' + d.name);
+            } else {
+                items.push(d);
+                Store.log(me.username, 'PRODUCT_ADD', d.id + ' ' + d.name);
+            }
+            Store.saveItems(items); render(); $('#dlgProduct').close();
+            toast(editingId ? 'Product updated.' : 'Product added.');
+        };
+        $('#btnAdd').onclick = function () { openProduct(null); };
+
+        function openStock(mode, id) {
+            var p = Store.find(id); stockMode = mode; stockId = id;
+            $('#sTitle').textContent = mode === 'IN' ? 'Stock In' : 'Stock Out';
+            $('#sInfo').textContent = p.name + ' (' + p.id + ') - current quantity: ' + p.qty;
+            $('#sQty').value = ''; $('#sNote').value = ''; $('#sErr').textContent = '';
+            $('#dlgStock').showModal();
+        }
+        $('#fStock').onsubmit = function (e) {
+            e.preventDefault();
+            var r = Store.move(stockMode, stockId, $('#sQty').value, $('#sNote').value, me.username);
+            if (!r.ok) { $('#sErr').textContent = r.error; return; }
+            render(); $('#dlgStock').close();
+            toast('Stock ' + (stockMode === 'IN' ? 'In' : 'Out') + ' recorded. New quantity: ' + r.product.qty);
+        };
+
+        $('#rows').onclick = function (e) {
+            var a = e.target.getAttribute('data-a'), id = e.target.getAttribute('data-id');
+            if (!a) return;
+            if (a === 'in') openStock('IN', id);
+            else if (a === 'out') openStock('OUT', id);
+            else if (a === 'edit') openProduct(Store.find(id));
+            else if (a === 'del' && confirm('Delete ' + Store.find(id).name + '?')) {
+                var name = Store.find(id).name;
+                Store.saveItems(Store.items().filter(function (p) { return p.id !== id; }));
+                Store.log(me.username, 'PRODUCT_DELETE', id + ' ' + name);
+                render(); toast('Product deleted.');
+            }
+        };
+
+        $('#btnExport').onclick = function () {
+            var lines = ['# type,id,name,price,quantity,reorderLevel,extra'].concat(Store.items().map(function (p) {
+                return [p.type, p.id, p.name, p.price.toFixed(2), p.qty, p.reorder, p.extra].join(',');
+            }));
+            Store.download('inventory.csv', lines.join('\n') + '\n');
+            Store.log(me.username, 'EXPORT', 'inventory.csv');
+        };
+        $('#importFile').onchange = function (e) {
+            var f = e.target.files[0]; if (!f) return;
+            var r = new FileReader();
+            r.onload = function () {
+                var out = [];
+                String(r.result).split(/\r?\n/).forEach(function (line) {
+                    if (!line.trim() || line.charAt(0) === '#') return;
+                    var c = line.split(',');
+                    if (c.length < 7 || !TYPES[c[0]] || isNaN(parseFloat(c[3])) || isNaN(parseInt(c[4], 10)) || isNaN(parseInt(c[5], 10))) return;
+                    out.push({ type: c[0], id: c[1].toUpperCase(), name: c[2], price: parseFloat(c[3]), qty: parseInt(c[4], 10), reorder: parseInt(c[5], 10), extra: c[6] });
+                });
+                if (!out.length) toast('No valid products found in that file.', true);
+                else if (confirm('Replace current data with ' + out.length + ' products from the file?')) {
+                    Store.saveItems(out); Store.log(me.username, 'IMPORT', out.length + ' products'); render(); toast('Imported ' + out.length + ' products.');
+                }
+            };
+            r.readAsText(f); e.target.value = '';
+        };
+        $('#btnReset').onclick = function () {
+            if (confirm('Reset to the 10 sample products and clear the stock history?')) {
+                Store.resetSample(); Store.log(me.username, 'RESET', 'Sample data restored'); render(); toast('Sample data restored.');
+            }
+        };
+
+        render();
+    });
+  </script>
 </body>
 </html>

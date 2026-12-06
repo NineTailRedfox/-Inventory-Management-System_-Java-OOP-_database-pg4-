@@ -24,7 +24,7 @@ public class Main {
             boolean running = true;
             while (running) {
                 printMenu();
-                switch (readInt("Choose an option: ", 0, 10)) {
+                switch (readInt("Choose an option: ", 0, 11)) {
                     case 1: addProduct(); break;
                     case 2: printTable(manager.getProducts()); break;
                     case 3: searchProduct(); break;
@@ -35,6 +35,7 @@ public class Main {
                     case 8: System.out.printf(Locale.US, "Total inventory value: $%.2f%n", manager.totalValue()); break;
                     case 9: lowStockAlert(); break;
                     case 10: history(); break;
+                    case 11: System.out.print(manager.stockReport()); break;
                     default: running = false;
                 }
             }
@@ -52,7 +53,7 @@ public class Main {
         System.out.println(" 3. Search Product          8. Calculate Inventory Value");
         System.out.println(" 4. Update Product          9. Low Stock Alert");
         System.out.println(" 5. Delete Product         10. Transaction History");
-        System.out.println(" 0. Save and Exit");
+        System.out.println("11. Stock Report              0. Save and Exit");
     }
 
     // ---------- Menu actions ----------
