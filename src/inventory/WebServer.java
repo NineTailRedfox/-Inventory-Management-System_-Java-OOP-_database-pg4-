@@ -19,12 +19,12 @@ import java.util.List;
 /**
  * Tiny web server (JDK only, no libraries).
  *  1. Serves the files in the web/ folder.
- *  2. Keeps ONE copy of the web app data in data/web/*.json  (GET/POST /api/state).
+ *  2. Keeps ONE copy of the web app data in PostgreSQL  (GET/POST /api/state).
  * Every browser tab and every address (file:// or localhost) now reads the same data,
  * so Dashboard, Inventory and Reports can never show different numbers.
  */
 public class WebServer {
-    private static final List<String> KEYS = Arrays.asList("ims_items", "ims_tx", "ims_log", "ims_users");
+    private static final List<String> KEYS = Arrays.asList("ims_items", "ims_tx", "ims_log", "ims_users", "ims_suppliers");
     private static final Object LOCK = new Object();
     private static final int MAX_BODY = 5 * 1024 * 1024;
 
@@ -42,6 +42,15 @@ public class WebServer {
         }
         Files.createDirectories(dataDir);
 
+        try {
+            Db.init(dataDir, KEYS);
+            System.out.println("Connected to PostgreSQL.");
+        } catch (Exception e) {
+            System.out.println("Cannot connect to PostgreSQL: " + e.getMessage());
+            System.out.println("Check db.properties (url, user, password) and that PostgreSQL is running.");
+            return;
+        }
+
         HttpServer server = HttpServer.create(new InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), port), 0);
         server.createContext("/", WebServer::handle);
         server.start();
@@ -49,7 +58,7 @@ public class WebServer {
         String url = "http://localhost:" + port + "/login.html";
         System.out.println("Brew & Beans web server is running.");
         System.out.println("Open:  " + url);
-        System.out.println("Data:  " + dataDir);
+        System.out.println("Data:  PostgreSQL");
         System.out.println("Keep this window open. Press Ctrl+C to stop.");
         try {
             java.awt.Desktop.getDesktop().browse(URI.create(url));
@@ -91,10 +100,8 @@ public class WebServer {
         synchronized (LOCK) {
             boolean first = true;
             for (String k : KEYS) {
-                Path f = dataDir.resolve(k + ".json");
-                if (!Files.exists(f)) continue;
-                String raw = new String(Files.readAllBytes(f), StandardCharsets.UTF_8).trim();
-                if (raw.isEmpty()) continue;
+                String raw = Db.get(k);
+                if (raw == null || raw.trim().isEmpty()) continue;
                 if (!first) sb.append(',');
                 sb.append('"').append(k).append("\":").append(raw);
                 first = false;
@@ -114,7 +121,7 @@ public class WebServer {
         }
         byte[] body = readBody(ex.getRequestBody());
         synchronized (LOCK) {
-            Files.write(dataDir.resolve(key + ".json"), body);
+            Db.save(key, new String(body, StandardCharsets.UTF_8));
         }
         send(ex, 200, "text/plain", "ok".getBytes(StandardCharsets.UTF_8));
     }

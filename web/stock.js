@@ -22,6 +22,24 @@ document.addEventListener('DOMContentLoaded', function () {
     if (keep) $('#product').value = keep;
   }
 
+  // The 10 clients for Stock Out. Rename them here if you want.
+  var CLIENTS = ['1. Sunrise Coffee Shop', '2. Angkor Brew Cafe', '3. Morning Cup Coffee', '4. Bean House Cafe', '5. Golden Roast Coffee', '6. Cozy Corner Cafe', '7. Latte Lane Coffee', '8. River View Cafe', '9. Daily Grind Coffee', '10. Green Leaf Cafe'];
+
+  function fillClients() {
+    var sel = $('#client'); if (!sel) return;
+    sel.innerHTML = '<option value="">-- Choose a client --</option>' + CLIENTS.map(function (c) {
+      return '<option value="' + esc(c) + '">' + esc(c) + '</option>';
+    }).join('');
+  }
+
+  function fillSuppliers(keep) {
+    var sel = $('#supplier'); if (!sel) return;
+    sel.innerHTML = '<option value="">-- No supplier --</option>' + Store.suppliers().map(function (s) {
+      return '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>';
+    }).join('');
+    if (keep) sel.value = keep;
+  }
+
   function preview() {
     var p = Store.find($('#product').value), q = parseInt($('#qty').value, 10);
     var box = $('#preview');
@@ -49,14 +67,14 @@ document.addEventListener('DOMContentLoaded', function () {
     $('#tQty').textContent = sumQty;
     $('#tVal').textContent = Store.money(sumVal);
     $('#rows').innerHTML = mine.slice(0, 10).map(function (t) {
-      return '<tr><td>' + esc(new Date(t.date).toLocaleString()) + '</td><td>' + esc(t.id) + '</td><td>' + esc(t.name || '') + '</td>' +
+      return '<tr><td>' + esc(new Date(t.date).toLocaleString()) + '</td><td>' + esc(t.id) + '</td><td>' + esc(t.name || '') + '</td>' + (IS_IN ? '' : '<td>' + esc(t.client || '') + '</td>') +
         '<td class="num">' + t.qty + '</td><td class="num">' + (t.before != null ? t.before + ' &rarr; ' + t.after : '') + '</td>' +
-        '<td>' + esc(t.ref || '') + '</td><td>' + esc(t.user || '') + '</td><td>' + esc(t.note || '') + '</td></tr>';
+        '<td>' + esc((t.supplierName ? t.supplierName + (t.ref ? ' / ' : '') : '') + (t.ref || '')) + '</td><td>' + esc(t.user || '') + '</td><td>' + esc(t.note || '') + '</td></tr>';
     }).join('');
     $('#empty').hidden = mine.length > 0;
   }
 
-  function refresh() { fillProducts($('#product').value); preview(); drawRecent(); }
+  function refresh() { fillProducts($('#product').value); fillSuppliers($('#supplier') ? $('#supplier').value : ''); preview(); drawRecent(); }
   window.refresh = refresh;
 
   $('#product').onchange = preview;
@@ -67,14 +85,19 @@ document.addEventListener('DOMContentLoaded', function () {
     $('#err').textContent = '';
     var id = $('#product').value;
     if (!id) { $('#err').textContent = 'Please choose a product.'; return; }
+    var client = IS_IN ? '' : $('#client').value;
+    if (!IS_IN && !client) { $('#err').textContent = 'Please choose a client.'; return; }
     var ref = $('#ref').value.replace(/,/g, ';').trim();
-    var r = Store.move(MODE, id, $('#qty').value, $('#note').value, me.username, ref);
+    var r = Store.move(MODE, id, $('#qty').value, $('#note').value, me.username, ref, IS_IN && $('#supplier') ? $('#supplier').value : '', client);
     if (!r.ok) { $('#err').textContent = r.error; return; }
     toast('Stock ' + (IS_IN ? 'In' : 'Out') + ' recorded. ' + r.product.name + ' is now ' + r.product.qty + '.');
     $('#qty').value = ''; $('#note').value = ''; $('#ref').value = '';
+    if ($('#client')) $('#client').value = '';
     fillProducts(id); preview(); drawRecent();
   };
 
+  fillSuppliers('');
+  fillClients();
   fillProducts(new URLSearchParams(location.search).get('id') || '');
   preview(); drawRecent();
 });

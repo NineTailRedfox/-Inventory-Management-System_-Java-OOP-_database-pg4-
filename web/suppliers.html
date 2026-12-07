@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suppliers - Brew &amp; Beans</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar"><h2>Suppliers</h2></header>
+
+  <div class="content-wrapper">
+    <section class="stats">
+      <div class="stat-card"><span>Suppliers</span><b id="sCount">0</b></div>
+      <div class="stat-card"><span>Deliveries (Stock In)</span><b id="sDel">0</b></div>
+      <div class="stat-card"><span>Units received</span><b id="sUnits">0</b></div>
+    </section>
+
+    <div class="tools">
+      <input id="search" type="search" placeholder="Search by name, phone or email...">
+      <div class="btns"><button class="btn primary" id="btnAdd">+ Add Supplier</button></div>
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead><tr><th>ID</th><th>Name</th><th>Phone</th><th>Email</th><th class="num">Deliveries</th><th class="num">Units</th><th>Last delivery</th><th></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p id="empty" class="muted" style="margin-top:16px" hidden>No suppliers found.</p>
+  </div>
+
+  <footer class="foot">
+    <b>Brew &amp; Beans Inventory System</b><br>
+    Group 4 &middot; Java Programming &middot; Angkor University
+  </footer>
+
+  <dialog id="dlg">
+    <form id="fSup" novalidate>
+      <h2 id="dTitle">Add Supplier</h2>
+      <label>Name <input id="dName" placeholder="e.g. Angkor Coffee Roasters"></label>
+      <label>Phone (optional) <input id="dPhone" placeholder="e.g. 012 345 678"></label>
+      <label>Email (optional) <input id="dEmail" placeholder="e.g. sales@example.com"></label>
+      <p class="err" id="dErr"></p>
+      <div class="end">
+        <button type="button" class="btn" id="dCancel">Cancel</button>
+        <button class="btn primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" hidden></div>
+  <script src="store.js"></script>
+  <script src="auth.js"></script>
+  <script src="suppliers.js"></script>
+</body>
+</html>

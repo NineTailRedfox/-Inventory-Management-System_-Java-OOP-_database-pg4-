@@ -77,6 +77,7 @@ var Auth = (function () {
           <a href="stock-in.html" class="${page === 'stock-in.html' ? 'active' : ''}"><span>📥</span> Stock In</a>
           <a href="stock-out.html" class="${page === 'stock-out.html' ? 'active' : ''}"><span>📤</span> Stock Out</a>
           <a href="reports.html" class="${page === 'reports.html' ? 'active' : ''}"><span>📑</span> Stock Report</a>
+          <a href="suppliers.html" class="${page === 'suppliers.html' ? 'active' : ''}"><span>🚚</span> Suppliers</a>
           ${u.role === 'ADMIN' ? `<a href="user-log.html" class="${page === 'user-log.html' ? 'active' : ''}"><span>🕘</span> User Log</a>
           <a href="users.html" class="${page === 'users.html' ? 'active' : ''}"><span>👥</span> Manage Users</a>` : `<a href="users.html" class="${page === 'users.html' ? 'active' : ''}"><span>👤</span> My Account</a>`}
         </nav>

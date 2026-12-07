@@ -14,12 +14,15 @@ import java.util.List;
 public class InventoryManager {
     private final ArrayList<Product> products = new ArrayList<>();
     private final ArrayList<StockTransaction> transactions = new ArrayList<>();
+    private final ArrayList<Supplier> suppliers = new ArrayList<>();
+    private final Path supplierFile;
     private final Path productFile;
     private final Path transactionFile;
 
     public InventoryManager(String productFile, String transactionFile) {
         this.productFile = Paths.get(productFile);
         this.transactionFile = Paths.get(transactionFile);
+        this.supplierFile = this.productFile.resolveSibling("suppliers.csv");
     }
 
     // ---------- CRUD ----------
@@ -47,6 +50,34 @@ public class InventoryManager {
     public boolean deleteProduct(String id) {
         Product p = findById(id);
         return p != null && products.remove(p);
+    }
+
+    // ---------- Suppliers ----------
+    public void addSupplier(Supplier s) {
+        if (findSupplier(s.getId()) != null)
+            throw new IllegalArgumentException("A supplier with ID " + s.getId() + " already exists.");
+        suppliers.add(s);
+    }
+
+    public Supplier findSupplier(String id) {
+        for (Supplier s : suppliers)
+            if (s.getId().equalsIgnoreCase(id.trim())) return s;
+        return null;
+    }
+
+    public boolean deleteSupplier(String id) {
+        Supplier s = findSupplier(id);
+        return s != null && suppliers.remove(s);
+    }
+
+    public List<Supplier> getSuppliers() { return suppliers; }
+
+    /** Stock In that also records which supplier delivered the goods (kept in the note). */
+    public void stockIn(String id, int qty, String note, String supplierId) {
+        Supplier s = findSupplier(supplierId);
+        if (s == null) throw new IllegalArgumentException("No supplier with ID " + supplierId + ".");
+        String extra = (note == null || note.trim().isEmpty()) ? "" : " - " + note.trim();
+        stockIn(id, qty, "Supplier: " + s.getName() + extra);
     }
 
     // ---------- Stock movements ----------
@@ -143,6 +174,17 @@ public class InventoryManager {
                 }
             }
         }
+        suppliers.clear();
+        if (Files.exists(supplierFile)) {
+            for (String line : Files.readAllLines(supplierFile, StandardCharsets.UTF_8)) {
+                if (line.trim().isEmpty() || line.startsWith("#")) continue;
+                try {
+                    suppliers.add(Supplier.fromCsv(line));
+                } catch (RuntimeException e) {
+                    System.out.println("Skipped bad supplier line: " + line);
+                }
+            }
+        }
         if (Files.exists(transactionFile)) {
             for (String line : Files.readAllLines(transactionFile, StandardCharsets.UTF_8)) {
                 if (line.trim().isEmpty() || line.startsWith("#")) continue;
@@ -166,6 +208,11 @@ public class InventoryManager {
         tx.add("# dateTime,productId,type,quantity,note");
         for (StockTransaction t : transactions) tx.add(t.toCsv());
         write(transactionFile, tx);
+
+        List<String> sup = new ArrayList<>();
+        sup.add("# id,name,phone,email");
+        for (Supplier s : suppliers) sup.add(s.toCsv());
+        write(supplierFile, sup);
     }
 
     private void write(Path file, List<String> lines) throws IOException {

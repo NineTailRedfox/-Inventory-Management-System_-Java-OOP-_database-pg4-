@@ -33,6 +33,30 @@
       <div class="stat-card"><span>Stock Out (units)</span><b id="rOut" style="color:var(--low-text)">0</b></div>
     </section>
 
+    <h3 class="sec-title">Income report (value of Stock Out)</h3>
+    <section class="stats">
+      <div class="stat-card"><span>Today</span><b id="iDay" style="color:var(--ok-text)">$0.00</b></div>
+      <div class="stat-card"><span>This week (Mon-Sun)</span><b id="iWeek" style="color:var(--ok-text)">$0.00</b></div>
+      <div class="stat-card"><span>This month</span><b id="iMonth" style="color:var(--ok-text)">$0.00</b></div>
+      <div class="stat-card"><span>This year</span><b id="iYear" style="color:var(--ok-text)">$0.00</b></div>
+    </section>
+    <div class="tools" style="margin-bottom:12px">
+      <label class="muted">View income by
+        <select id="incView">
+          <option value="D">Daily</option>
+          <option value="W">Weekly</option>
+          <option value="M">Monthly</option>
+          <option value="Y">Yearly</option>
+        </select>
+      </label>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead><tr><th id="incHead">Day</th><th class="num">Stock Out records</th><th class="num">Units</th><th class="num">Income</th></tr></thead>
+        <tbody id="incRows"></tbody>
+      </table>
+    </div>
+
     <h3 class="sec-title">1. Stock by product</h3>
     <div class="table-container">
       <table>
@@ -64,6 +88,14 @@
       </table>
     </div>
     <p id="txEmpty" class="muted" style="margin-top:16px" hidden>No stock movements in this period.</p>
+
+    <h3 class="sec-title">5. Stock In by supplier</h3>
+    <div class="table-container">
+      <table>
+        <thead><tr><th>Supplier</th><th class="num">Deliveries</th><th class="num">Units received</th><th class="num">Value</th></tr></thead>
+        <tbody id="supRows"></tbody>
+      </table>
+    </div>
   </div>
 
   <footer class="foot">
@@ -89,11 +121,55 @@
       return true;
     }
 
+    function ymd(d) {
+      var m = d.getMonth() + 1, day = d.getDate();
+      return d.getFullYear() + '-' + (m < 10 ? '0' : '') + m + '-' + (day < 10 ? '0' : '') + day;
+    }
+    function weekStart(d) {
+      var x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+      x.setDate(x.getDate() - (x.getDay() + 6) % 7);   // Monday
+      return x;
+    }
+    function periodKey(d, view) {
+      if (view === 'W') return ymd(weekStart(d));
+      if (view === 'M') return ymd(d).slice(0, 7);
+      if (view === 'Y') return String(d.getFullYear());
+      return ymd(d);
+    }
+
+    // Income = value of every Stock Out (qty x price). Not affected by the date filter.
+    function drawIncome(ids) {
+      var out = Store.tx().filter(function (t) { return t.type === 'OUT' && ids[t.id]; });
+      var now = new Date(), sum = { D: 0, W: 0, M: 0, Y: 0 };
+      out.forEach(function (t) {
+        var d = new Date(t.date), v = t.qty * (t.price || 0);
+        ['D', 'W', 'M', 'Y'].forEach(function (k) { if (periodKey(d, k) === periodKey(now, k)) sum[k] += v; });
+      });
+      $('#iDay').textContent = money(sum.D);
+      $('#iWeek').textContent = money(sum.W);
+      $('#iMonth').textContent = money(sum.M);
+      $('#iYear').textContent = money(sum.Y);
+
+      var view = $('#incView').value;
+      $('#incHead').textContent = { D: 'Day', W: 'Week starting (Monday)', M: 'Month', Y: 'Year' }[view];
+      var groups = {};
+      out.forEach(function (t) {
+        var k = periodKey(new Date(t.date), view), g = groups[k] = groups[k] || { n: 0, q: 0, v: 0 };
+        g.n++; g.q += t.qty; g.v += t.qty * (t.price || 0);
+      });
+      var keys = Object.keys(groups).sort().reverse().slice(0, { D: 31, W: 12, M: 12, Y: 10 }[view]);
+      $('#incRows').innerHTML = keys.length ? keys.map(function (k) {
+        var g = groups[k];
+        return '<tr><td>' + esc(k) + '</td><td class="num">' + g.n + '</td><td class="num">' + g.q + '</td><td class="num"><b>' + money(g.v) + '</b></td></tr>';
+      }).join('') : '<tr><td colspan="4" class="muted">No Stock Out yet, so no income.</td></tr>';
+    }
+
     function draw() {
       var type = $('#typeFilter').value;
       var items = Store.items().filter(function (p) { return !type || p.type === type; });
       var ids = {}; items.forEach(function (p) { ids[p.id] = true; });
       var tx = Store.tx().filter(function (t) { return inRange(t) && ids[t.id]; });
+      drawIncome(ids);
 
       var inBy = {}, outBy = {}, inSum = 0, outSum = 0;
       tx.forEach(function (t) {
@@ -146,11 +222,24 @@
           '<td class="num">' + money(t.qty * (t.price || 0)) + '</td><td>' + esc(t.user || '') + '</td><td>' + esc(t.note || '') + '</td></tr>';
       }).join('');
       $('#txEmpty').hidden = tx.length > 0;
+
+      var bySup = {};
+      tx.forEach(function (t) {
+        if (t.type !== 'IN') return;
+        var n = t.supplierName || '(no supplier)', g = bySup[n] = bySup[n] || { d: 0, q: 0, v: 0 };
+        g.d++; g.q += t.qty; g.v += t.qty * (t.price || 0);
+      });
+      var sn = Object.keys(bySup);
+      $('#supRows').innerHTML = sn.length ? sn.map(function (n) {
+        var g = bySup[n];
+        return '<tr><td>' + esc(n) + '</td><td class="num">' + g.d + '</td><td class="num">' + g.q + '</td><td class="num">' + money(g.v) + '</td></tr>';
+      }).join('') : '<tr><td colspan="4" class="muted">No Stock In in this period.</td></tr>';
     }
     window.refresh = draw;
 
     ['#from', '#to'].forEach(function (s) { $(s).onchange = draw; });
     $('#typeFilter').onchange = draw;
+    $('#incView').onchange = draw;
     $('#btnClear').onclick = function () { $('#from').value = ''; $('#to').value = ''; draw(); };
     $('#btnPrint').onclick = function () { window.print(); };
     $('#btnExport').onclick = function () {

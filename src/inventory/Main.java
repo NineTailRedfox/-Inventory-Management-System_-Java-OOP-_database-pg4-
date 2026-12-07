@@ -24,7 +24,7 @@ public class Main {
             boolean running = true;
             while (running) {
                 printMenu();
-                switch (readInt("Choose an option: ", 0, 11)) {
+                switch (readInt("Choose an option: ", 0, 12)) {
                     case 1: addProduct(); break;
                     case 2: printTable(manager.getProducts()); break;
                     case 3: searchProduct(); break;
@@ -36,6 +36,7 @@ public class Main {
                     case 9: lowStockAlert(); break;
                     case 10: history(); break;
                     case 11: System.out.print(manager.stockReport()); break;
+                    case 12: supplierMenu(); break;
                     default: running = false;
                 }
             }
@@ -53,7 +54,8 @@ public class Main {
         System.out.println(" 3. Search Product          8. Calculate Inventory Value");
         System.out.println(" 4. Update Product          9. Low Stock Alert");
         System.out.println(" 5. Delete Product         10. Transaction History");
-        System.out.println("11. Stock Report              0. Save and Exit");
+        System.out.println("11. Stock Report             12. Supplier Management");
+        System.out.println(" 0. Save and Exit");
     }
 
     // ---------- Menu actions ----------
@@ -132,12 +134,56 @@ public class Main {
         String id = readText("Product ID: ");
         int qty = readInt("Quantity to add: ", 1, Integer.MAX_VALUE);
         String note = readOptional("Note (optional): ");
+        String supplierId = readOptional("Supplier ID (press Enter to skip): ");
         try {
-            manager.stockIn(id, qty, note);
+            if (supplierId.isEmpty()) manager.stockIn(id, qty, note);
+            else manager.stockIn(id, qty, note, supplierId);
             save();
             System.out.println("Stock In recorded. New quantity: " + manager.findById(id).getQuantity());
         } catch (IllegalArgumentException e) {
             System.out.println("Error: " + e.getMessage());
+        }
+    }
+
+    private static void supplierMenu() {
+        while (true) {
+            System.out.println("\n--- Supplier Management ---");
+            System.out.println("1. List suppliers  2. Add supplier  3. Update supplier  4. Delete supplier  0. Back");
+            int c = readInt("Choose: ", 0, 4);
+            if (c == 0) return;
+            try {
+                if (c == 1) {
+                    if (manager.getSuppliers().isEmpty()) System.out.println("No suppliers yet.");
+                    for (Supplier s : manager.getSuppliers()) System.out.println(s);
+                } else if (c == 2) {
+                    manager.addSupplier(new Supplier(readText("Supplier ID: "), readText("Name: "),
+                            readOptional("Phone (optional): "), readOptional("Email (optional): ")));
+                    save();
+                    System.out.println("Supplier added.");
+                } else if (c == 3) {
+                    Supplier s = manager.findSupplier(readText("Supplier ID to update: "));
+                    if (s == null) { System.out.println("No supplier found."); continue; }
+                    System.out.println("Current: " + s + "\n(press Enter to keep the current value)");
+                    String name = readOptional("New name: ");
+                    if (!name.isEmpty()) s.setName(name);
+                    String phone = readOptional("New phone: ");
+                    if (!phone.isEmpty()) s.setPhone(phone);
+                    String email = readOptional("New email: ");
+                    if (!email.isEmpty()) s.setEmail(email);
+                    save();
+                    System.out.println("Updated: " + s);
+                } else {
+                    String id = readText("Supplier ID to delete: ");
+                    if (manager.findSupplier(id) == null) System.out.println("No supplier found.");
+                    else if (readOptional("Delete supplier " + id + "? (y/n): ").equalsIgnoreCase("y")) {
+                        manager.deleteSupplier(id);
+                        save();
+                        System.out.println("Deleted.");
+                    }
+                }
+            } catch (IllegalArgumentException e) {
+                System.out.println("Error: " + e.getMessage());
+            }
         }
     }
 

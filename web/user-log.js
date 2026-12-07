@@ -6,7 +6,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var esc = Store.esc, shown = [];
 
   function cls(a) {
-    if (a === 'LOGIN' || a === 'STOCK_IN' || a === 'PRODUCT_ADD' || a === 'USER_ADD') return 'ok';
+    if (a === 'LOGIN' || a === 'STOCK_IN' || a === 'PRODUCT_ADD' || a === 'USER_ADD' || a === 'SUPPLIER_ADD') return 'ok';
     if (a === 'LOGIN_FAILED' || a === 'STOCK_OUT' || a.indexOf('DELETE') > -1 || a === 'RESET') return 'low';
     return 'med';
   }

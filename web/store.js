@@ -23,7 +23,7 @@ var Store = (function () {
   // address (file://, localhost, other tabs) shows the same numbers. Without it, each
   // browser address keeps its own private copy (that is what caused different totals).
   var API = 'http://localhost:8080/api/state';
-  var KEYS = ['ims_items', 'ims_tx', 'ims_log', 'ims_users'];
+  var KEYS = ['ims_items', 'ims_tx', 'ims_log', 'ims_users', 'ims_suppliers'];
   var online = false;
 
   function http(method, url, body, async, cb) {
@@ -108,26 +108,42 @@ var Store = (function () {
   function money(n) { return '$' + Number(n).toFixed(2); }
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
+  // ---- suppliers ----
+  var SUPPLIER_SAMPLE = [
+    { id: 'S001', name: 'Angkor Coffee Roasters', phone: '', email: '' },
+    { id: 'S002', name: 'Mekong Dairy Supply', phone: '', email: '' },
+    { id: 'S003', name: 'Khmer Packaging Co.', phone: '', email: '' }
+  ];
+  function suppliers() {
+    var s = read('ims_suppliers');
+    if (!Array.isArray(s)) { s = SUPPLIER_SAMPLE.map(function (x) { return { id: x.id, name: x.name, phone: x.phone, email: x.email }; }); write('ims_suppliers', s); }
+    return s;
+  }
+  function saveSuppliers(s) { write('ims_suppliers', s); }
+  function findSupplier(id) { return suppliers().filter(function (x) { return x.id === id; })[0]; }
+
   // ---- stock transactions ----
   function tx() { return read(TK) || []; }
   function saveTx(t) { write(TK, t); }
 
   /** Apply a stock movement. Returns {ok, error, product}. Also writes the user log. */
-  function move(type, id, qty, note, user, extra) {
+  function move(type, id, qty, note, user, extra, supplierId, client) {
     var list = items(), p = list.filter(function (x) { return x.id === id; })[0];
     if (!p) return { ok: false, error: 'Product not found.' };
     qty = parseInt(qty, 10);
     if (isNaN(qty) || qty <= 0) return { ok: false, error: 'Quantity must be a whole number greater than 0.' };
     if (type === 'OUT' && qty > p.qty)
       return { ok: false, error: 'Not enough stock for ' + p.name + ': only ' + p.qty + ' left, but ' + qty + ' requested.' };
+    var sup = (type === 'IN' && supplierId) ? findSupplier(supplierId) : null;
+    if (type === 'IN' && supplierId && !sup) return { ok: false, error: 'Supplier not found.' };
     var before = p.qty;
     p.qty += type === 'IN' ? qty : -qty;
     saveItems(list);
     var t = tx();
     t.unshift({ date: new Date().toISOString(), id: p.id, name: p.name, type: type, qty: qty, before: before, after: p.qty,
-                price: p.price, ref: extra || '', note: String(note || '').replace(/,/g, ';').trim(), user: user || 'system' });
+                price: p.price, ref: extra || '', supplierId: sup ? sup.id : '', supplierName: sup ? sup.name : '', client: type === 'OUT' ? String(client || '') : '', note: String(note || '').replace(/,/g, ';').trim(), user: user || 'system' });
     saveTx(t);
-    log(user, 'STOCK_' + type, p.id + ' ' + p.name + ' x' + qty + ' (' + before + ' -> ' + p.qty + ')');
+    log(user, 'STOCK_' + type, p.id + ' ' + p.name + ' x' + qty + ' (' + before + ' -> ' + p.qty + ')' + (sup ? ' from ' + sup.name : '') + (type === 'OUT' && client ? ' to ' + client : ''));
     return { ok: true, product: p };
   }
 
@@ -153,5 +169,5 @@ var Store = (function () {
 
   return { TYPES: TYPES, items: items, saveItems: saveItems, find: find, isLow: isLow, isMed: isMed, status: status,
            value: value, stats: stats, money: money, esc: esc, tx: tx, saveTx: saveTx, move: move, logs: logs, log: log,
-           clearLogs: clearLogs, put: write, online: function () { return online; }, resetSample: resetSample, download: download, csvCell: csvCell, sample: sample };
+           clearLogs: clearLogs, suppliers: suppliers, saveSuppliers: saveSuppliers, findSupplier: findSupplier, put: write, online: function () { return online; }, resetSample: resetSample, download: download, csvCell: csvCell, sample: sample };
 })();
